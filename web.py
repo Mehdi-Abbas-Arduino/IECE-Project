@@ -187,8 +187,13 @@ class WebApp:
             except ValueError:
                 pass
         now = clock.now()
-        active = self.bookings.active(now) if clock.synced else None
+        active = self.bookings.holding(now) if clock.synced else None
         occupied = self.ctl.spot_occupied
+        # How the gate works right now:
+        #   "open"     no booking: drive up and the sensors open the gate
+        #   "reserved" booked: the gate only opens with the booking code
+        #   "full"     a car is parked: the gate stays shut for new cars
+        access = "full" if occupied else ("reserved" if active else "open")
         # One IR sensor = one spot. Add more entries here if more sensors are fitted.
         spots = [{"id": 1, "name": "Spot 1",
                   "state": "occupied" if occupied else ("booked" if active else "free")}]
@@ -198,6 +203,7 @@ class WebApp:
             "clock_synced": clock.synced,
             "spot": {"occupied": occupied,
                      "reserved": active is not None},
+            "access": access,
             "spots": spots,
             "free_spots": sum(1 for sp in spots if sp["state"] == "free"),
             "alerts": self.bookings.recent_alerts(now),

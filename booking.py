@@ -93,6 +93,15 @@ class Bookings:
                 return b
         return None
 
+    def holding(self, now):
+        """The booking that is holding the spot right now, or None.
+        The spot is held from EARLY_ACCESS before the start until the end, so a
+        walk-up car can't take it just before the booked driver arrives."""
+        for b in self.items:
+            if b["start"] - EARLY_ACCESS <= now < b["end"]:
+                return b
+        return None
+
     def find(self, code):
         code = str(code).strip()
         for b in self.items:
@@ -163,8 +172,8 @@ class Bookings:
             self._save()
 
     def car_in_spot(self, now):
-        """Call while the IR sensor sees a car: the active booking counts as arrived."""
-        b = self.active(now)
+        """Call while the IR sensor sees a car: the booking holding the spot counts as arrived."""
+        b = self.holding(now)
         if b and not b["arrived"]:
             self.mark_arrived(b)
             return b

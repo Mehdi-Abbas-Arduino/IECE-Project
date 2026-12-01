@@ -176,6 +176,9 @@ class Controller:
         now = time.ticks_ms()
 
         # --- Bookings: is the spot reserved right now? ---
+        # No booking -> gate works on the sensors for anyone.
+        # Booking (from 10 min before its start until its end) -> gate only
+        # opens with the booking code from the web page.
         if clock.synced:
             t = clock.now()
             if self.spot_occupied:
@@ -185,7 +188,7 @@ class Controller:
             for b, reason in self.bookings.tick(t):
                 self._alert_banner = "TIME UP" if reason == "ended" else "NO SHOW"
                 self._alert_until = time.ticks_add(now, ALERT_SHOW_MS)
-            self.reserved = self.bookings.active(t) is not None
+            self.reserved = self.bookings.holding(t) is not None
         else:
             self.reserved = False
 

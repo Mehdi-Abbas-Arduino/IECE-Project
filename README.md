@@ -18,7 +18,7 @@ Drivers can also **book the spot** from their phone. The Pico W serves a booking
 - **Non-blocking control loop:** sensors, gate timer and display all update about 10 times a second, with no `sleep` blocking the gate logic.
 - **Booking web app:** pick a day, arrival time and duration (15 min to 4 h, up to 7 days ahead) and get a booking code. Overlapping bookings are refused and bookings survive a reboot.
 - **Open the gate from your phone:** the booking code opens the gate from 10 minutes before the booking starts until it ends, both for arriving and for leaving.
-- **Reserved status:** the red LED lights while a booking is active, and the OLED shows *RESERVED* if a car without the code comes to the gate.
+- **Two gate modes:** with no reservation the spot is open to everyone and the gate opens automatically from the sensors. From 10 minutes before a booking starts until it ends, the spot is reserved: the gate stays shut for other cars (the OLED shows *RESERVED*, the red LED is on) and only opens when the booking code is entered on the web page.
 - **No-show release:** if no car arrives within 2 minutes of the booking start, the booking is cancelled and the spot is free again. A car counts as arrived when its code opens the gate or the IR sensor sees a car in the spot.
 - **Alerts:** when a booking's time is complete, or it is released as a no-show, the spot turns free and an alert is sent: a banner on the web page (the driver's own phone also vibrates), *TIME UP* / *NO SHOW* on the OLED for 10 s, and an `ALERT:` line in the serial log.
 - **Spots dashboard:** the web page lists every spot as Free, Booked or Occupied, and shows *Sorry No spots left* when none are free.
@@ -152,6 +152,7 @@ The Pico W only works with **2.4 GHz WPA2** networks.
 
 ### Dashboard
 
+- **Gate:** shows the current mode (*Open to everyone*, *Reserved: ticket needed* or *Spot occupied*) and has a box to enter a booking code and open the gate.
 - **Spots:** every spot is listed as *Free*, *Booked* or *Occupied*, with a count such as "1 of 1 spot free". When none are free the page shows **Sorry No spots left**.
 - **Status card:** the spot state, when the current booking ends, and whether the gate is open.
 - **Alerts:** banners at the top when a booking ends or is released. The driver who made the booking sees "Your booking time is complete. The spot is now free." Alerts stay for 10 minutes or until dismissed with ×.
@@ -175,7 +176,7 @@ Rules, set at the top of `booking.py`:
 
 **The clock:** on Wi-Fi the Pico sets its clock from the internet (NTP). In access-point mode it has no internet, so the first browser that opens the page sets the clock. Bookings can't be made until the clock is set.
 
-**API** (JSON): `GET /api/status`, `POST /api/book {name, plate, start, end}`, `POST /api/lookup {code}`, `POST /api/cancel {code}`, `POST /api/open {code}`. Times are Unix seconds. `/api/status` also returns `spots` (each with `state` *free*, *booked* or *occupied*), `free_spots`, and `alerts` from the last 10 minutes.
+**API** (JSON): `GET /api/status`, `POST /api/book {name, plate, start, end}`, `POST /api/lookup {code}`, `POST /api/cancel {code}`, `POST /api/open {code}`. Times are Unix seconds. `/api/status` also returns `spots` (each with `state` *free*, *booked* or *occupied*), `free_spots`, `access` (*open*, *reserved* or *full*), and `alerts` from the last 10 minutes.
 
 **Try it on your PC:** `python tools/preview_server.py`, then open http://localhost:8080. It runs the real `web.py` and `booking.py` with a pretend controller.
 

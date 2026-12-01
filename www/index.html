@@ -113,6 +113,14 @@ footer { text-align: center; font-size: 12px; color: var(--muted); }
 .spots-count { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
 .nospots { margin: 12px 0 0; padding: 12px; border-radius: 10px; background: var(--busy); color: #fff; font-weight: 700; text-align: center; }
 
+/* gate access */
+.mode { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.mode i { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; background: var(--muted); }
+.mode.open i { background: var(--free); } .mode.open { color: var(--free); }
+.mode.reserved i { background: var(--held); } .mode.reserved { color: var(--held); }
+.mode.full i { background: var(--busy); } .mode.full { color: var(--busy); }
+.mode-sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+
 /* alerts */
 .alert { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--held); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px; }
 .alert.mine { border-left-color: var(--accent); }
@@ -136,6 +144,18 @@ footer { text-align: center; font-size: 12px; color: var(--muted); }
     <p class="spots-count" id="spotsCount">Checking…</p>
     <div class="spots" id="spots"></div>
     <p class="nospots" id="noSpots" hidden>Sorry No spots left</p>
+  </section>
+
+  <section class="card" id="gateCard">
+    <h2>Gate</h2>
+    <div class="mode" id="mode"><i></i><span id="modeText">Checking…</span></div>
+    <p class="mode-sub" id="modeSub"></p>
+    <label for="gateCode" id="gateLabel">Booking code</label>
+    <div class="find">
+      <input id="gateCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="off">
+      <button class="primary" id="gateBtn">Open gate</button>
+    </div>
+    <p class="msg" id="gateMsg"></p>
   </section>
 
   <section class="card" aria-live="polite">
@@ -376,6 +396,21 @@ footer { text-align: center; font-size: 12px; color: var(--muted); }
     $("noSpots").hidden = free > 0;
   }
 
+  var MODES = {
+    open: ["Open to everyone", "No reservation right now. Drive up and the gate opens automatically."],
+    reserved: ["Reserved: ticket needed", "The spot is booked. The gate stays shut until the booking code is entered below."],
+    full: ["Spot occupied", "A car is parked. The gate stays shut for new cars until the spot is free."]
+  };
+  function renderGate() {
+    if (!status) return;
+    var m = status.access || "open", info = MODES[m] || MODES.open;
+    $("mode").className = "mode " + m;
+    $("modeText").textContent = info[0];
+    $("modeSub").textContent = info[1];
+    $("gateLabel").textContent = m === "reserved" ? "Enter your booking code" : "Have a booking? Your code also opens the gate";
+    if (mine && !$("gateCode").value && document.activeElement !== $("gateCode")) $("gateCode").placeholder = mine.code;
+  }
+
   function alertKey(a) { return a.id + ":" + a.time; }
   function loadDismissed() { try { dismissed = JSON.parse(localStorage.getItem(ALERTS_STORE)) || []; } catch (e) { dismissed = []; } }
   function dismiss(key) {
@@ -420,7 +455,7 @@ footer { text-align: center; font-size: 12px; color: var(--muted); }
   }
 
   function render() {
-    renderDays(); renderDurations(); renderTimeline(); renderSummary(); renderStatus(); renderTicket(); renderUpcoming(); renderRules(); renderSpots(); renderAlerts();
+    renderDays(); renderDurations(); renderTimeline(); renderSummary(); renderStatus(); renderTicket(); renderUpcoming(); renderRules(); renderSpots(); renderAlerts(); renderGate();
   }
 
   // ---------- data ----------
@@ -493,6 +528,20 @@ footer { text-align: center; font-size: 12px; color: var(--muted); }
       saveMine(null); msg($("tMsg"), ""); msg($("formMsg"), "Booking cancelled.", "ok"); poll();
     }).catch(function (err) { msg($("tMsg"), err.message, "err"); });
   });
+
+  $("gateBtn").addEventListener("click", function () {
+    var code = $("gateCode").value.trim() || (mine ? mine.code : "");
+    if (!/^\d{6}$/.test(code)) return msg($("gateMsg"), "Enter your 6-digit booking code.", "err");
+    var btn = this; btn.disabled = true;
+    msg($("gateMsg"), "Checking your code…");
+    api("open", { code: code }).then(function () {
+      msg($("gateMsg"), "Code accepted. The gate is opening, drive in!", "ok");
+      $("gateCode").value = "";
+      return api("lookup", { code: code }).then(function (r) { saveMine(r.booking); }).catch(function () {});
+    }).catch(function (err) { msg($("gateMsg"), err.message, "err"); })
+      .then(function () { btn.disabled = false; poll(); });
+  });
+  $("gateCode").addEventListener("keydown", function (e) { if (e.key === "Enter") $("gateBtn").click(); });
 
   $("findBtn").addEventListener("click", function () {
     var code = $("findCode").value.trim();

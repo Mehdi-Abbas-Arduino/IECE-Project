@@ -17,8 +17,8 @@ MIN_DURATION = 15 * 60          # CHANGE: shortest booking (15 min)
 MAX_DURATION = 4 * 60 * 60      # CHANGE: longest booking (4 h)
 MAX_AHEAD = 7 * 24 * 60 * 60    # how far ahead a booking can start (7 days)
 EARLY_ACCESS = 10 * 60          # CHANGE: the code opens the gate this long before the start (10 min)
-NO_SHOW = 2 * 60                # CHANGE: release a RESERVED spot back to FREE if no car arrives
-                                #   by start + this (2 min). A car counts as arrived when the booking
+NO_SHOW = 5 * 60                # CHANGE: release a RESERVED spot back to FREE if no car arrives
+                                #   by start + this (5 min grace). A car counts as arrived when the booking
                                 #   code opens the gate or the IR sensor sees a car in the spot.
 ALERT_KEEP = 10 * 60            # alerts stay on the web page for this long (10 min)
 MAX_ALERTS = 10                 # most alerts kept in memory

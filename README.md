@@ -4,7 +4,7 @@ An automated single-spot car park built on a **Raspberry Pi Pico W** running **M
 
 When a car comes up to the entrance, an ultrasonic sensor detects it and a servo lifts the barrier. An IR sensor in the parking bay checks whether the spot is taken. Green and red LEDs show whether the spot is free, booked or occupied, and an OLED screen shows live information. If the spot is already taken, the barrier stays closed and the screen shows **LOT FULL**.
 
-Drivers can also **book the spot** from their phone. The Pico W serves a booking web page over Wi-Fi; while a booking is active the gate stays closed for other cars, and the driver who booked opens it with their 6-digit code. If the car doesn't turn up within 2 minutes the booking is released, and when the booked time is over the spot turns free and an alert is shown.
+Drivers can also **book the spot** from their phone. The Pico W serves a booking web page over Wi-Fi; while a booking is active the gate stays closed for other cars, and the driver who booked opens it with their 6-digit code. If the car doesn't turn up within 5 minutes the booking is released, and when the booked time is over the spot turns free and an alert is shown.
 
 ---
 
@@ -19,7 +19,7 @@ Drivers can also **book the spot** from their phone. The Pico W serves a booking
 - **Booking web app:** pick a day, arrival time and duration (15 min to 4 h, up to 7 days ahead) and get a booking code. Overlapping bookings are refused and bookings survive a reboot.
 - **Open the gate from your phone:** the booking code opens the gate from 10 minutes before the booking starts until it ends, both for arriving and for leaving.
 - **Two gate modes:** with no reservation the spot is open to everyone and the gate opens automatically from the sensors. From 10 minutes before a booking starts until it ends, the spot is reserved: the gate stays shut for other cars (the OLED shows *RESERVED*, the red LED is on) and only opens when the booking code is entered on the web page.
-- **No-show release:** if no car arrives within 2 minutes of the booking start, the booking is cancelled and the spot is free again. A car counts as arrived when its code opens the gate or the IR sensor sees a car in the spot.
+- **No-show release:** if no car arrives within 5 minutes of the booking start, the booking is cancelled and the spot is free again. A car counts as arrived when its code opens the gate or the IR sensor sees a car in the spot.
 - **Alerts:** when a booking's time is complete, or it is released as a no-show, the spot turns free and an alert is sent: a banner on the web page (the driver's own phone also vibrates), *TIME UP* / *NO SHOW* on the OLED for 10 s, and an `ALERT:` line in the serial log.
 - **Spots dashboard:** the web page lists every spot as Free, Booked or Occupied, and shows *Sorry No spots left* when none are free.
 - **Separate test scripts** for every component, plus a tool to calibrate the servo.
@@ -75,7 +75,7 @@ IR sensor ──►│ debounce (3 equal reads) ──► spot FREE/TAKEN │─
 HC-SR04 ────►│ distance < 10 cm on 2 reads ──► car at gate  │
              │                                              │
 Bookings ───►│ booking active ──► RESERVED (red LED)        │
-             │ no car 2 min after start ──► free + alert    │
+             │ no car 5 min after start ──► free + alert    │
              │ end time reached ──► free + alert            │
              │                                              │
              │ Gate state machine                           │──► Servo
@@ -171,7 +171,7 @@ Rules, set at the top of `booking.py`:
 | `MIN_DURATION` / `MAX_DURATION` | 15 min / 4 h | Allowed booking length |
 | `MAX_AHEAD` | 7 days | How far ahead you can book |
 | `EARLY_ACCESS` | 10 min | The code opens the gate this long before the start |
-| `NO_SHOW` | 2 min | A booking is released if no car arrives (gate opened with the code, or a car seen by the IR sensor) within this time of its start |
+| `NO_SHOW` | 5 min | A booking is released if no car arrives (gate opened with the code, or a car seen by the IR sensor) within this time of its start |
 | `MAX_BOOKINGS` | 30 | Bookings stored at once |
 
 **The clock:** on Wi-Fi the Pico sets its clock from the internet (NTP). In access-point mode it has no internet, so the first browser that opens the page sets the clock. Bookings can't be made until the clock is set.
@@ -228,7 +228,7 @@ Every SG90 is slightly different, and many can't turn a full 180°. Pushing one 
 | Spot status inverted | Change `IR_ACTIVE_LOW` |
 | Booking page doesn't load | Check the phone is on the same network as the Pico (or on *SmartParking*), and that `www/index.html` was uploaded. The serial log prints the address |
 | "The parking clock is not set yet" | Reload the page. In access-point mode the page sets the clock when it loads |
-| Booking released straight away | No car arrived within 2 minutes of the start. Open the gate with the code or park in the spot in time, or raise `NO_SHOW` in `booking.py` |
+| Booking released straight away | No car arrived within 5 minutes of the start. Open the gate with the code or park in the spot in time, or raise `NO_SHOW` in `booking.py` |
 | IR always or never detects | Turn the sensor's potentiometer to adjust its range |
 
 ---
